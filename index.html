@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graduación de York</title>
+    <meta
+      name="description"
+      content="Experiencia interactiva de graduación para York: trampa inicial, juego del dinosaurio escolar, felicitaciones, carta, oráculo y soundtrack."
+    />
+    <meta property="og:title" content="Graduación de York" />
+    <meta
+      property="og:description"
+      content="Experiencia interactiva de graduación para York."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Permanent+Marker&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="./src/styles.css" />
+
+    <!-- Cliente Supabase JS vía CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
+  <body data-phase="trap" data-state="title" data-subview="menu">
+    <div class="grain-overlay" aria-hidden="true"></div>
+    <canvas id="ambient-particles" aria-hidden="true"></canvas>
+
+    <!-- Reproductor secuencial global: Dulce Introducción al Caos -> Mi voluntad -->
+    <audio id="audio-bg-player" preload="auto" hidden></audio>
+
+    <!-- Botón flotante discreto para silenciar / activar el audio -->
+    <button
+      id="audio-toggle-btn"
+      type="button"
+      class="audio-floating-btn"
+      aria-label="Activar o silenciar sonido"
+      aria-pressed="false"
+    >
+      <span class="audio-eq-icon" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </span>
+      <span id="audio-toggle-label" class="audio-toggle-label">Sonido ON</span>
+    </button>
+
+    <!-- =====================================================================
+         FASE 1: LA TRAMPA INICIAL
+         ===================================================================== -->
+    <main id="phase-trap" class="phase-screen phase-trap is-active-phase">
+      <div class="wall-backdrop" aria-hidden="true">
+        <img
+          src="./src/assets/images/punk_wall_texture_1796246469230.jpg"
+          alt=""
+          referrerpolicy="no-referrer"
+        />
+      </div>
+
+      <div class="trap-stage">
+        <h1 class="glitch-title" data-text="¿Quieres jugar un juego?">
+          ¿Quieres jugar un juego?
+        </h1>
+
+        <div class="trap-actions">
+          <button id="btn-yes" type="button" class="btn-primary-blood" data-start="true">
+            SIIIIII
+          </button>
+          <button id="btn-no" type="button" class="btn-secondary-dark">
+            NOOOO
+          </button>
+        </div>
+
+        <p id="trap-attempts-readout" class="trap-attempts-readout" aria-live="polite"></p>
+      </div>
+
+      <div id="insults-layer" class="insults-layer" aria-live="assertive"></div>
+    </main>
+
+    <!-- =====================================================================
+         FASE 2: CLÁSICO JUEGO DEL DINOSAURIO DE CHROME (12 GRADOS ESCOLARES)
+         ===================================================================== -->
+    <section id="phase-game" class="phase-screen phase-game" hidden aria-label="Juego del dinosaurio escolar">
+      <div class="game-shell">
+        <div class="game-hud" aria-label="Progreso escolar">
+          <div class="hud-cluster">
+            <span class="hud-kicker">GRADOS SUPERADOS</span>
+            <strong id="hud-grade" class="hud-value">0 / 12</strong>
+          </div>
+          <div class="hud-cluster">
+            <span class="hud-kicker">SIGUIENTE OBSTÁCULO</span>
+            <strong id="hud-next-grade" class="hud-value hud-value-accent">Preescolar</strong>
+          </div>
+          <div class="hud-cluster">
+            <span class="hud-kicker">INTENTO</span>
+            <strong id="hud-attempts" class="hud-value">1</strong>
+          </div>
+        </div>
+
+        <div class="canvas-stage chrome-stage">
+          <canvas id="dino-canvas" data-testid="dino-canvas"></canvas>
+
+          <div id="game-controls-hint" class="game-controls-hint">
+            <span class="keycap">ESPACIO</span>
+            <span>·</span>
+            <span class="keycap">↑</span>
+            <span>·</span>
+            <span>Toca la pantalla para saltar</span>
+          </div>
+
+          <div
+            id="game-over-banner"
+            class="game-modal-card"
+            hidden
+            role="alertdialog"
+            aria-labelledby="gameover-title"
+          >
+            <h2 id="gameover-title" class="gameover-title">¡Perdiste el año, carechimba!</h2>
+            <p class="gameover-sub">Intenta de nuevo, que el cartón no se saca solo.</p>
+            <button id="btn-game-retry" type="button" class="btn-primary-blood btn-retry" data-start="true">
+              Intentar de nuevo
+            </button>
+          </div>
+
+          <div id="gd-victory-overlay" class="gd-victory-overlay" hidden aria-live="assertive">
+            <div class="gd-burst-ring"></div>
+            <div class="gd-victory-card">
+              <p class="gd-kicker">PORTAL ATRAVESADO</p>
+              <h2 class="gd-title">LEVEL COMPLETE!</h2>
+              <p class="gd-subtitle">BACHILLER DESBLOQUEADO</p>
+            </div>
+          </div>
+        </div>
+
+        <p class="game-footer-hint">Supera los 12 grados desde Preescolar hasta Undécimo</p>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         FASE 2.5: PANTALLA DE FELICITACIONES (POST-JUEGO)
+         ===================================================================== -->
+    <section
+      id="phase-congrats"
+      class="phase-screen phase-congrats"
+      hidden
+      aria-label="Felicitaciones por tu grado"
+    >
+      <div class="congrats-halo congrats-halo-gold" aria-hidden="true"></div>
+      <div class="congrats-halo congrats-halo-crimson" aria-hidden="true"></div>
+
+      <div class="congrats-sparkles" aria-hidden="true">
+        <span class="sparkle-star s1">✦</span>
+        <span class="sparkle-star s2">✧</span>
+        <span class="sparkle-star s3">✦</span>
+        <span class="sparkle-star s4">✧</span>
+        <span class="sparkle-star s5">✦</span>
+        <span class="sparkle-star s6">✧</span>
+      </div>
+
+      <div class="congrats-stage">
+        <div class="congrats-emblem-wrap" aria-hidden="true">
+          <div class="congrats-ring-pulse"></div>
+          <svg class="birrete-svg" viewBox="0 0 220 170" fill="none">
+            <defs>
+              <linearGradient id="cap-top-grad" x1="20" y1="26" x2="195" y2="95" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#2a2623" />
+                <stop offset="55%" stop-color="#141210" />
+                <stop offset="100%" stop-color="#361111" />
+              </linearGradient>
+              <linearGradient id="gold-trim" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f7dc7e" />
+                <stop offset="55%" stop-color="#d4af37" />
+                <stop offset="100%" stop-color="#9e7a1b" />
+              </linearGradient>
+            </defs>
+
+            <!-- Laureles decorativos de graduación -->
+            <path
+              d="M36 128 C20 105, 22 76, 40 58 M32 114 L19 109 M28 96 L15 92 M31 78 L20 71"
+              stroke="url(#gold-trim)"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              opacity="0.82"
+            />
+            <path
+              d="M184 128 C200 105, 198 76, 180 58 M188 114 L201 109 M192 96 L205 92 M189 78 L200 71"
+              stroke="url(#gold-trim)"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              opacity="0.82"
+            />
+
+            <!-- Diploma enrollado con cinta roja -->
+            <g class="birrete-diploma">
+              <rect x="64" y="122" width="92" height="22" rx="11" fill="#f2efe9" stroke="#d4af37" stroke-width="2" />
+              <ellipse cx="154" cy="133" rx="6" ry="11" fill="#dcd6cb" stroke="#d4af37" stroke-width="1.5" />
+              <rect x="103" y="121" width="14" height="24" rx="2" fill="#b30000" />
+              <path d="M105 144 L100 158 L110 151 L120 158 L115 144 Z" fill="#e60000" />
+            </g>
+
+            <!-- Base del birrete -->
+            <path
+              d="M58 76 L58 106 C58 117, 162 117, 162 106 L162 76 Z"
+              fill="#1a1715"
+              stroke="url(#gold-trim)"
+              stroke-width="2.4"
+            />
+
+            <!-- Tablero superior del birrete -->
+            <polygon
+              points="110,24 202,64 110,104 18,64"
+              fill="url(#cap-top-grad)"
+              stroke="url(#gold-trim)"
+              stroke-width="3"
+              stroke-linejoin="round"
+            />
+
+            <!-- Botón central dorado -->
+            <circle cx="110" cy="64" r="6" fill="url(#gold-trim)" />
+
+            <!-- Borla oscilante -->
+            <g class="birrete-tassel">
+              <path
+                d="M110 64 Q152 68 176 80 L176 112"
+                stroke="url(#gold-trim)"
+                stroke-width="3"
+                stroke-linecap="round"
+                fill="none"
+              />
+              <circle cx="176" cy="112" r="4.5" fill="#d4af37" />
+              <path
+                d="M172 115 L168 134 M176 116 L176 136 M180 115 L184 134"
+                stroke="#f7dc7e"
+                stroke-width="2.4"
+                stroke-linecap="round"
+              />
+            </g>
+          </svg>
+        </div>
+
+        <p class="congrats-kicker">LOGRO DESBLOQUEADO · BACHILLER</p>
+
+        <h1 class="congrats-title glitch-title" data-text="¡FELICITACIONES, YORK!">
+          ¡FELICITACIONES, YORK!
+        </h1>
+
+        <blockquote class="congrats-quote">
+          Detrás de este grado hay horas de estudio, constancia y paciencia. Me llena de orgullo verte llegar hasta aquí
+        </blockquote>
+
+        <div class="congrats-actions">
+          <button id="btn-congrats-next" type="button" class="btn-primary-blood btn-congrats-next">
+            Continuar a mi celebración →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         FASE 3: MENÚ PRINCIPAL DE GRADUACIÓN (EL MURO DE YORK)
+         ===================================================================== -->
+    <section id="phase-hub" class="phase-screen phase-hub" hidden aria-label="Menú principal de graduación">
+      <div class="stage-spotlight stage-spotlight-left" aria-hidden="true"></div>
+      <div class="stage-spotlight stage-spotlight-right" aria-hidden="true"></div>
+
+      <div class="hub-container">
+        <header class="hub-hero">
+          <h1 class="hub-title glitch-title" data-text="¡FELIZ GRADUACIÓN, YORK!">
+            ¡FELIZ GRADUACIÓN, YORK!
+          </h1>
+          <p class="hub-subtitle">
+            Elige a dónde quieres entrar para celebrar este logro.
+          </p>
+        </header>
+
+        <nav class="hub-portal-grid" aria-label="Secciones de graduación">
+          <button
+            type="button"
+            class="portal-card portal-card-letter"
+            style="--card-delay: 60ms;"
+            data-open-view="letter"
+          >
+            <span class="portal-tag">01 · DEDICATORIA</span>
+            <strong class="portal-title">La Carta para York</strong>
+            <span class="portal-desc">Un mensaje escrito especialmente para ti en este día.</span>
+            <span class="portal-cta">Abrir carta →</span>
+          </button>
+
+          <button
+            type="button"
+            class="portal-card portal-card-oracle"
+            style="--card-delay: 160ms;"
+            data-open-view="oracle"
+          >
+            <span class="portal-tag">02 · DESTINO</span>
+            <strong class="portal-title">Oráculo del Futuro</strong>
+            <span class="portal-desc">Descubre cómo será tu vida en los próximos 5 o 10 años.</span>
+            <span class="portal-cta">Consultar futuro →</span>
+          </button>
+
+          <button
+            type="button"
+            class="portal-card portal-card-spotify"
+            style="--card-delay: 260ms;"
+            data-open-view="soundtrack"
+          >
+            <span class="portal-tag">03 · MÚSICA</span>
+            <strong class="portal-title">Soundtrack</strong>
+            <span class="portal-desc">Escucha tus canciones seleccionadas con letra en vivo estilo Spotify.</span>
+            <span class="portal-cta">Abrir canciones →</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VISTA INDEPENDIENTE A: LA CARTA PARA YORK (DISEÑO LIBRETA EDITORIAL)
+         ===================================================================== -->
+    <section id="view-letter" class="phase-screen subview-letter" hidden aria-label="La Carta para York">
+      <div class="subview-shell">
+        <div class="subview-topbar">
+          <button type="button" class="btn-back-hub" data-back-hub>
+            ← Volver
+          </button>
+          <span class="subview-context">Dedicatoria para York</span>
+        </div>
+
+        <article class="paper-sheet">
+          <div class="paper-torn-edge paper-torn-top" aria-hidden="true"></div>
+          <div class="paper-header">
+            <svg class="rose-thorn-svg" viewBox="0 0 64 64" aria-hidden="true">
+              <path
+                d="M32 58 L32 28 M32 44 L22 38 M32 36 L42 30"
+                stroke="#1a1a1a"
+                stroke-width="2.4"
+                stroke-linecap="round"
+              />
+              <path
+                d="M32 10 C42 10, 46 24, 32 30 C18 24, 22 10, 32 10 Z"
+                fill="#b30000"
+              />
+            </svg>
+            <div>
+              <h2 class="paper-title">Para York, en el día de su grado</h2>
+              <p class="paper-meta">Escrito con aprecio · Sin filtros</p>
+            </div>
+          </div>
+
+          <div id="letter-body" class="letter-body"></div>
+          <div class="paper-torn-edge paper-torn-bottom" aria-hidden="true"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VISTA INDEPENDIENTE B: EL ORÁCULO DEL FUTURO (SIN HISTORIAL)
+         ===================================================================== -->
+    <section id="view-oracle" class="phase-screen subview-oracle" hidden aria-label="Oráculo de Predicciones">
+      <div class="subview-shell">
+        <div class="subview-topbar">
+          <button type="button" class="btn-back-hub" data-back-hub>
+            ← Volver
+          </button>
+          <span class="subview-context">Oráculo de 5 o 10 años</span>
+        </div>
+
+        <div class="oracle-layout oracle-layout-single">
+          <div class="oracle-stage">
+            <div class="oracle-header">
+              <h2 class="zone-heading">Tu vida en 5 o 10 años</h2>
+              <p class="zone-subheading">
+                Gira la ruleta y acepta el destino que te toque.
+              </p>
+            </div>
+
+            <div class="oracle-reel-box" aria-live="polite">
+              <span class="reel-label">VISIÓN EN CURSO</span>
+              <p id="oracle-reel-ticker" class="reel-ticker">Tira las cartas para revelar tu destino</p>
+            </div>
+
+            <div class="tarot-scene">
+              <div id="oracle-tarot-card" class="tarot-card">
+                <div class="tarot-face tarot-back">
+                  <img
+                    src="./src/assets/images/tarot_card_back_1796246523507.jpg"
+                    alt="Dorso de carta de predicción"
+                    referrerpolicy="no-referrer"
+                  />
+                </div>
+                <div class="tarot-face tarot-front">
+                  <span class="tarot-front-kicker">PROFECÍA PARA YORK</span>
+                  <p id="oracle-result-text" class="tarot-result-text">
+                    Presiona el botón para consultar tu futuro.
+                  </p>
+                  <span class="tarot-front-mark">ORÁCULO DE GRADUACIÓN</span>
+                </div>
+              </div>
+            </div>
+
+            <button id="btn-oracle-spin" type="button" class="btn-primary-blood btn-oracle-spin">
+              Descubrir mi miserable o glorioso futuro
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VISTA INDEPENDIENTE C: SOUNDTRACK (ESTILO SPOTIFY + LETRAS EN VIVO)
+         ===================================================================== -->
+    <section id="view-soundtrack" class="phase-screen subview-spotify" hidden aria-label="Soundtrack estilo Spotify">
+      <div class="subview-shell subview-shell-wide">
+        <div class="subview-topbar">
+          <button type="button" class="btn-back-hub btn-back-spotify" data-back-hub>
+            ← Volver
+          </button>
+          <span class="subview-context">Soundtrack · 3 canciones</span>
+        </div>
+
+        <div class="sp-container">
+          <!-- Columna izquierda: Reproductor activo + Lista de 3 canciones -->
+          <div class="sp-left-col">
+            <div class="sp-now-card">
+              <div id="sp-cover-art" class="sp-cover-art"></div>
+
+              <div class="sp-now-meta">
+                <span class="sp-playlist-kicker">REPRODUCIENDO AHORA</span>
+                <h2 id="sp-track-title" class="sp-track-title">Ama, ama, ama y ensancha el alma (Versión 2004)</h2>
+                <p id="sp-track-artist" class="sp-track-artist">Extremoduro</p>
+                <p id="sp-track-album" class="sp-track-album">Grandes éxitos y fracasos (Episodio primero) · 2004</p>
+              </div>
+
+              <div class="sp-player-bar">
+                <div class="sp-controls-row">
+                  <button id="sp-btn-prev" type="button" class="sp-ctrl-btn" aria-label="Canción anterior">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" fill="currentColor" />
+                    </svg>
+                  </button>
+                  <button id="sp-btn-play" type="button" class="sp-play-btn" aria-label="Reproducir canción">
+                    <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M8 5v14l11-7z" fill="currentColor" />
+                    </svg>
+                    <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" fill="currentColor" />
+                    </svg>
+                  </button>
+                  <button id="sp-btn-next" type="button" class="sp-ctrl-btn" aria-label="Siguiente canción">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z" fill="currentColor" />
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="sp-progress-wrap">
+                  <span id="sp-time-current" class="sp-time">0:00</span>
+                  <div id="sp-progress-bar" class="sp-progress-bar" role="slider" aria-label="Progreso de reproducción" tabindex="0">
+                    <div id="sp-progress-fill" class="sp-progress-fill"></div>
+                  </div>
+                  <span id="sp-time-total" class="sp-time">2:47</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Lista de las 3 canciones elegidas -->
+            <div class="sp-queue-panel">
+              <div class="sp-queue-header">
+                <h3>Lista de canciones</h3>
+                <span class="sp-queue-note">Al reproducir se pausa la música de fondo</span>
+              </div>
+              <ul id="sp-track-list" class="sp-track-list"></ul>
+            </div>
+          </div>
+
+          <!-- Columna derecha: Letra sincronizada paso a paso estilo Spotify -->
+          <div class="sp-lyrics-panel" aria-label="Letra sincronizada">
+            <div class="sp-lyrics-header">
+              <div>
+                <span class="sp-lyrics-kicker">LETRA SINCRONIZADA</span>
+                <h3 id="sp-lyrics-song-heading" class="sp-lyrics-song-heading">
+                  Ama, ama, ama y ensancha el alma (Versión 2004)
+                </h3>
+              </div>
+              <span class="sp-lyrics-tip">Toca cualquier verso para saltar</span>
+            </div>
+
+            <div id="sp-lyrics-viewport" class="sp-lyrics-viewport">
+              <ul id="sp-lyrics-list" class="sp-lyrics-list" aria-live="polite"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

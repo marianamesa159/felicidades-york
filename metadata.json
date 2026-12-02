@@ -1,0 +1,6 @@
+{
+  "name": "Graduación de York",
+  "description": "Experiencia interactiva de graduación para York: trampa inicial, juego clásico del dinosaurio escolar, carta, oráculo y soundtrack.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
